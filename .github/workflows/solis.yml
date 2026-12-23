@@ -60,12 +60,15 @@ jobs:
               page.wait_for_timeout(3000)
               page.locator("input[type='password']:visible").first.fill(os.environ["SOLIS_PASSWORD"])
               page.locator("input[type='text']:visible, input[type='email']:visible, input:not([type]):visible").first.fill(os.environ["SOLIS_USERNAME"])
-              page.get_by_text(re.compile(r"log in", re.I)).last.click()
+              try:
+                  page.locator(":text-is('Log in'):visible").first.click(timeout=10000)
+              except Exception:
+                  page.locator("input[type='password']:visible").first.press("Enter")
               page.wait_for_timeout(10000)
               if "login" in page.url.lower():
                   print(f"Login failed, still on {page.url}", file=sys.stderr); sys.exit(1)
               try:
-                  page.get_by_text("Coughlans", exact=False).first.click(timeout=10000)
+                  page.locator(":text('Coughlans'):visible").first.click(timeout=10000)
               except Exception as e:
                   print(f"Coughlans not clicked: {e}")
               page.wait_for_timeout(10000)
