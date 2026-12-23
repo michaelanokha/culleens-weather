@@ -60,12 +60,22 @@ jobs:
               page.wait_for_timeout(3000)
               page.locator("input[type='password']:visible").first.fill(os.environ["SOLIS_PASSWORD"])
               page.locator("input[type='text']:visible, input[type='email']:visible, input:not([type]):visible").first.fill(os.environ["SOLIS_USERNAME"])
+              for box in page.locator("input[type='checkbox']:visible").all():
+                  try:
+                      if not box.is_checked():
+                          box.check(force=True)
+                  except Exception:
+                      pass
               try:
                   page.locator(":text-is('Log in'):visible").first.click(timeout=10000)
               except Exception:
                   page.locator("input[type='password']:visible").first.press("Enter")
-              page.wait_for_timeout(10000)
+              page.wait_for_timeout(15000)
               if "login" in page.url.lower():
+                  try:
+                      print("LOGIN PAGE TEXT:", page.locator("body").inner_text(timeout=5000)[:3000], file=sys.stderr)
+                  except Exception:
+                      pass
                   print(f"Login failed, still on {page.url}", file=sys.stderr); sys.exit(1)
               try:
                   page.locator(":text('Coughlans'):visible").first.click(timeout=10000)
@@ -83,7 +93,7 @@ jobs:
                   if m:
                       found[field] = float(m.group(1))
           if not found:
-              print("No Solis energy fields found", file=sys.stderr); sys.exit(1)
+              print("No Solis energy fields found; page text:", text[:3000], file=sys.stderr); sys.exit(1)
           path = Path("solar.json")
           data = {}
           if path.exists():
