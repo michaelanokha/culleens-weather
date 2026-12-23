@@ -1,0 +1,106 @@
+name: Update Solis solar status
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: solar-feed
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Fetch Solis data and update solar.json
+        env:
+          SOLIS_USERNAME: ${{ secrets.SOLIS_USERNAME }}
+          SOLIS_PASSWORD: ${{ secrets.SOLIS_PASSWORD }}
+        run: |
+          python - <<'PY'
+          import json, os, re, sys
+          from datetime import datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          from playwright.sync_api import sync_playwright
+          FIELDS = ["dayEnergy", "monthEnergy", "allEnergy", "batteryCapacitySoc", "homeLoadTodayEnergy", "gridPurchasedTodayEnergy", "gridSellTodayEnergy"]
+          found = {}
+          def scan(obj):
+              if isinstance(obj, dict):
+                  for k, v in obj.items():
+                      if k in FIELDS and isinstance(v, (int, float)) and k not in found:
+                          found[k] = v
+                      scan(v)
+              elif isinstance(obj, list):
+                  for item in obj:
+                      scan(item)
+          def on_response(resp):
+              try:
+                  if "json" in (resp.headers.get("content-type") or ""):
+                      scan(resp.json())
+              except Exception:
+                  pass
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              page = browser.new_page()
+              page.on("response", on_response)
+              page.goto("https://www.soliscloud.com/login", wait_until="domcontentloaded", timeout=60000)
+              page.wait_for_timeout(3000)
+              page.locator("input[type='password']").first.fill(os.environ["SOLIS_PASSWORD"])
+              page.locator("input:not([type='password']):not([type='hidden']):not([type='checkbox'])").first.fill(os.environ["SOLIS_USERNAME"])
+              page.get_by_text(re.compile(r"log in", re.I)).last.click()
+              page.wait_for_timeout(10000)
+              if "login" in page.url.lower():
+                  print(f"Login failed, still on {page.url}", file=sys.stderr); sys.exit(1)
+              try:
+                  page.get_by_text("Coughlans", exact=False).first.click(timeout=10000)
+              except Exception as e:
+                  print(f"Coughlans not clicked: {e}")
+              page.wait_for_timeout(10000)
+              try:
+                  text = page.locator("body").inner_text(timeout=5000)
+              except Exception:
+                  text = ""
+              browser.close()
+          for field in FIELDS:
+              if field not in found:
+                  m = re.search(rf"{field}\D{{0,40}}(-?\d+(?:\.\d+)?)", text)
+                  if m:
+                      found[field] = float(m.group(1))
+          if not found:
+              print("No Solis energy fields found", file=sys.stderr); sys.exit(1)
+          path = Path("solar.json")
+          data = {}
+          if path.exists():
+              try:
+                  data = json.loads(path.read_text())
+              except Exception:
+                  data = {}
+          data.update(found)
+          data["updated_at"] = datetime.now(ZoneInfo("Europe/Dublin")).isoformat()
+          path.write_text(json.dumps(data, indent=2) + "\n")
+          print(json.dumps(data, indent=2))
+          PY
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add solar.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Update Solis solar status"
+            git push
+          fi
