@@ -110,7 +110,15 @@ jobs:
               except Exception:
                   data = {}
           data.update(found)
-          data["updated_at"] = datetime.now(ZoneInfo("Europe/Dublin")).isoformat()
+          LEGACY = {"today_kwh": "dayEnergy", "december_kwh": "monthEnergy", "lifetime_mwh": "allEnergy", "used_kwh": "homeLoadTodayEnergy", "import_kwh": "gridPurchasedTodayEnergy", "export_kwh": "gridSellTodayEnergy"}
+          for dest, src in LEGACY.items():
+              if src in found:
+                  data[dest] = found[src]
+          if "batteryCapacitySoc" in found:
+              data["battery_pct"] = found["batteryCapacitySoc"]
+          now = datetime.now(ZoneInfo("Europe/Dublin"))
+          data["reading"] = now.strftime("%Y-%m-%d %H:%M")
+          data["updated_at"] = now.isoformat()
           path.write_text(json.dumps(data, indent=2) + "\n")
           print(json.dumps(data, indent=2))
           PY
