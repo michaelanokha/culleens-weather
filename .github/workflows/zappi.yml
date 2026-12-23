@@ -1,0 +1,51 @@
+name: Update Zappi car status
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: solar-feed
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch Zappi status and update solar.json
+        env:
+          MYENERGI_API_KEY: ${{ secrets.MYENERGI_API_KEY }}
+          HUB_SERIAL: '27185687'
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from datetime import datetime, timezone
+          serial=os.environ['HUB_SERIAL']; key=os.environ.get('MYENERGI_API_KEY','')
+          def fetch(url):
+              mgr=urllib.request.HTTPPasswordMgrWithDefaultRealm(); mgr.add_password(None,url,serial,key)
+              opener=urllib.request.build_opener(urllib.request.HTTPDigestAuthHandler(mgr))
+              req=urllib.request.Request(url,headers={'User-Agent':'Wget/1.14 (linux-gnu)','Accept':'application/json'})
+              with opener.open(req,timeout=30) as r: return r.headers,r.read()
+          hosts=[]
+          try:
+              headers,_=fetch('https://director.myenergi.net/'); asn=headers.get('x_myenergi-asn')
+              if asn: hosts.append(asn.strip().replace('https://','').strip('/'))
+          except Exception as e: print(e)
+          for h in (f's{serial[-1]}.myenergi.net','s18.myenergi.net'):
+              if h not in hosts: hosts.append(h)
+          data=None
+          for host in hosts:
+              try:
+                  _,body=fetch(f'https://{host}/cgi-jstatus-Z'); data=json.loads(body); break
+              except Exception as e: print(host,e)
+          if data is None: raise SystemExit('myenergi fetch failed')
+          z=data['zappi'][0]; pst=str(z.get('pst','')); sta=z.get('sta')
+          status={'A':'Not plugged in','B1':'Plugged in','B2':'Waiting for car','C1':'Ready to charge','C2':'Charging','F':'Fault'}.get(pst,'Unknown')
+          if sta==5 and pst!='A': status='Charge complete'
+          solar=json.load(open('solar.json')); solar['car_status']=status; solar['car_kwh']=z.get('che',0); solar['car_reading']=datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+          json.dump(solar,open('solar.json','w')); print(solar)
+          PY
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- solar.json; then echo 'No change'; else git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'; git add solar.json; git commit -m 'Update Zappi car status'; git push; fi
