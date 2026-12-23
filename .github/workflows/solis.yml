@@ -60,12 +60,17 @@ jobs:
               page.wait_for_timeout(3000)
               page.locator("input[type='password']:visible").first.fill(os.environ["SOLIS_PASSWORD"])
               page.locator("input[type='text']:visible, input[type='email']:visible, input:not([type]):visible").first.fill(os.environ["SOLIS_USERNAME"])
-              for box in page.locator("input[type='checkbox']:visible").all():
+              try:
+                  page.locator(":text('I have read and agree to'):visible").first.click(timeout=5000)
+              except Exception as e:
+                  print(f"Agreement text not clicked: {e}")
+              for box in page.locator("input[type='checkbox']").all():
                   try:
                       if not box.is_checked():
                           box.check(force=True)
                   except Exception:
                       pass
+              page.wait_for_timeout(1000)
               try:
                   page.locator(":text-is('Log in'):visible").first.click(timeout=10000)
               except Exception:
