@@ -1,1 +1,1 @@
-{"today_kwh": 1.6, "december_kwh": 140.2, "lifetime_mwh": 7.747, "battery_pct": 19, "used_kwh": 18.5, "import_kwh": 17.5, "export_kwh": 0.1, "car_pct": null, "reading": "2026-12-23 19:43", "car_status": "Plugged in", "car_kwh": 0, "car_reading": "2026-12-23 17:48 UTC"}
+{"today_kwh": 1.6, "december_kwh": 140.2, "lifetime_mwh": 7.747, "battery_pct": 19, "used_kwh": 18.7, "import_kwh": 17.7, "export_kwh": 0.1, "car_pct": null, "reading": "2026-12-23 19:59", "car_status": "Plugged in", "car_kwh": 0, "car_reading": "2026-12-23 17:48 UTC"}
