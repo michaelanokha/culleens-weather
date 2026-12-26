@@ -35,13 +35,13 @@ jobs:
           from pathlib import Path
           from zoneinfo import ZoneInfo
           from playwright.sync_api import sync_playwright
-          FIELDS = ["dayEnergy", "monthEnergy", "allEnergy", "batteryCapacitySoc", "homeLoadTodayEnergy", "gridPurchasedTodayEnergy", "gridSellTodayEnergy"]
+          FIELDS = ["dayEnergy", "monthEnergy", "allEnergy", "batteryCapacitySoc","batteryPercent","batterySoc","realSoc", "homeLoadTodayEnergy", "gridPurchasedTodayEnergy", "gridSellTodayEnergy"]
           found = {}
           def scan(obj):
               if isinstance(obj, dict):
                   for k, v in obj.items():
-                      if k in FIELDS and isinstance(v, (int, float)) and k not in found:
-                          found[k] = v
+                      if k in FIELDS and ((isinstance(v, (int, float)) and not isinstance(v, bool)) or (isinstance(v, str) and re.fullmatch(r"-?\d+(?:\.\d+)?", v.strip()))):
+                          found[k] = float(v)
                       scan(v)
               elif isinstance(obj, list):
                   for item in obj:
@@ -109,13 +109,13 @@ jobs:
                   data = json.loads(path.read_text())
               except Exception:
                   data = {}
-          data.update(found)
+          print("Found fields:", json.dumps(found, sort_keys=True)); data.update(found)
           LEGACY = {"today_kwh": "dayEnergy", "december_kwh": "monthEnergy", "lifetime_mwh": "allEnergy", "used_kwh": "homeLoadTodayEnergy", "import_kwh": "gridPurchasedTodayEnergy", "export_kwh": "gridSellTodayEnergy"}
           for dest, src in LEGACY.items():
               if src in found:
                   data[dest] = found[src]
-          if "batteryCapacitySoc" in found:
-              data["battery_pct"] = found["batteryCapacitySoc"]
+          _bm = re.search(r"Battery\D{0,40}?(\d+(?:\.\d+)?)\s*%", text, re.I)
+          data["battery_pct"] = next((found[f] for f in ("batteryPercent", "batterySoc", "realSoc", "batteryCapacitySoc") if f in found), float(_bm.group(1)) if _bm else data.get("battery_pct"))
           now = datetime.now(ZoneInfo("Europe/Dublin"))
           data["reading"] = now.strftime("%Y-%m-%d %H:%M")
           data["updated_at"] = now.isoformat()
