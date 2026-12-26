@@ -42,7 +42,7 @@ jobs:
                   for k, v in obj.items():
                       if k in FIELDS and ((isinstance(v, (int, float)) and not isinstance(v, bool)) or (isinstance(v, str) and re.fullmatch(r"-?\d+(?:\.\d+)?", v.strip().rstrip("%")))):
                           found[k] = float(str(v).strip().rstrip("%"))
-                      print("Battery/SOC key:", k, type(v).__name__, v) if re.search(r"battery|soc", k, re.I) else None; scan(v)
+                      print("Battery/SOC/percent key:", k, type(v).__name__, v) if re.search(r"battery|soc|percent", k, re.I) and isinstance(v, (str, int, float)) else None; scan(v)
               elif isinstance(obj, list):
                   for item in obj:
                       scan(item)
@@ -89,7 +89,7 @@ jobs:
                   page.locator(":text('Coughlans'):visible").first.click(timeout=10000)
               except Exception as e:
                   print(f"Coughlans not clicked: {e}")
-              page.wait_for_timeout(10000)
+              page.wait_for_timeout(10000); page.goto("https://www.soliscloud.com/overview/device/details/battery", wait_until="domcontentloaded", timeout=60000); page.wait_for_timeout(10000); print("Battery page URL:", page.url)
               try:
                   text = page.locator("body").inner_text(timeout=5000)
               except Exception:
