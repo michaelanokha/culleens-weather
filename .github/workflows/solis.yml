@@ -114,7 +114,9 @@ jobs:
           for dest, src in LEGACY.items():
               if src in found:
                   data[dest] = found[src]
-          _bm = re.findall(r"Battery\D{0,40}?(\d+(?:\.\d+)?)\s*%", text, re.I); print("Battery text matches:", _bm)
+          _bm = re.findall(r"(?:Battery|SOC|State of Charge)\D{0,40}?(\d+(?:\.\d+)?)\s*%", text, re.I); _bm += re.findall(r"(\d+(?:\.\d+)?)\s*%\s*(?:Battery|SOC)", text, re.I); print("Battery text matches:", _bm); print("Percent contexts:", re.findall(r"[^
+]{0,40}\d+(?:\.\d+)?\s*%[^
+]{0,20}", text)[:20])
           data["battery_pct"] = next((found[f] for f in ("batteryPercent", "batterySoc", "realSoc", "batteryCapacitySoc") if f in found), float(_bm[-1]) if _bm else data.get("battery_pct"))
           now = datetime.now(ZoneInfo("Europe/Dublin"))
           data["reading"] = now.strftime("%Y-%m-%d %H:%M")
