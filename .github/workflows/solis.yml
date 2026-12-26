@@ -40,9 +40,9 @@ jobs:
           def scan(obj):
               if isinstance(obj, dict):
                   for k, v in obj.items():
-                      if k in FIELDS and ((isinstance(v, (int, float)) and not isinstance(v, bool)) or (isinstance(v, str) and re.fullmatch(r"-?\d+(?:\.\d+)?", v.strip()))):
-                          found[k] = float(v)
-                      scan(v)
+                      if k in FIELDS and ((isinstance(v, (int, float)) and not isinstance(v, bool)) or (isinstance(v, str) and re.fullmatch(r"-?\d+(?:\.\d+)?", v.strip().rstrip("%")))):
+                          found[k] = float(str(v).strip().rstrip("%"))
+                      print("Battery/SOC key:", k, type(v).__name__, v) if re.search(r"battery|soc", k, re.I) else None; scan(v)
               elif isinstance(obj, list):
                   for item in obj:
                       scan(item)
@@ -114,8 +114,8 @@ jobs:
           for dest, src in LEGACY.items():
               if src in found:
                   data[dest] = found[src]
-          _bm = re.search(r"Battery\D{0,40}?(\d+(?:\.\d+)?)\s*%", text, re.I)
-          data["battery_pct"] = next((found[f] for f in ("batteryPercent", "batterySoc", "realSoc", "batteryCapacitySoc") if f in found), float(_bm.group(1)) if _bm else data.get("battery_pct"))
+          _bm = re.findall(r"Battery\D{0,40}?(\d+(?:\.\d+)?)\s*%", text, re.I); print("Battery text matches:", _bm)
+          data["battery_pct"] = next((found[f] for f in ("batteryPercent", "batterySoc", "realSoc", "batteryCapacitySoc") if f in found), float(_bm[-1]) if _bm else data.get("battery_pct"))
           now = datetime.now(ZoneInfo("Europe/Dublin"))
           data["reading"] = now.strftime("%Y-%m-%d %H:%M")
           data["updated_at"] = now.isoformat()
