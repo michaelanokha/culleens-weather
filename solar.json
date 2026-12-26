@@ -1,1 +1,22 @@
-{"today_kwh": 8.4, "december_kwh": 154.2, "lifetime_mwh": 7.761, "battery_pct": 20.0, "used_kwh": 25.6, "import_kwh": 18.5, "export_kwh": 0.2, "car_pct": null, "reading": "2026-12-26 22:18", "car_status": "Plugged in", "car_kwh": 0, "car_reading": "2026-12-26 22:23 UTC", "monthEnergy": 154.2, "gridPurchasedTodayEnergy": 18.5, "gridSellTodayEnergy": 0.2, "homeLoadTodayEnergy": 25.6, "dayEnergy": 8.4, "allEnergy": 7.761, "updated_at": "2026-12-26T22:18:11.369977+00:00", "batteryCapacitySoc": 20.0}
+{
+  "today_kwh": 8.4,
+  "december_kwh": 154.2,
+  "lifetime_mwh": 7.761,
+  "battery_pct": 20.0,
+  "used_kwh": 26.4,
+  "import_kwh": 19.3,
+  "export_kwh": 0.2,
+  "car_pct": null,
+  "reading": "2026-12-26 22:41",
+  "car_status": "Plugged in",
+  "car_kwh": 0,
+  "car_reading": "2026-12-26 22:23 UTC",
+  "monthEnergy": 154.2,
+  "gridPurchasedTodayEnergy": 19.3,
+  "gridSellTodayEnergy": 0.2,
+  "homeLoadTodayEnergy": 26.4,
+  "dayEnergy": 8.4,
+  "allEnergy": 7.761,
+  "updated_at": "2026-12-26T22:41:18.354940+00:00",
+  "batteryCapacitySoc": 20.0
+}
