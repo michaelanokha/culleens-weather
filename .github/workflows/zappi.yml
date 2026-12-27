@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Fetch Zappi status and update solar.json
         env:
           MYENERGI_API_KEY: ${{ secrets.MYENERGI_API_KEY }}
@@ -48,4 +50,18 @@ jobs:
           PY
       - name: Commit if changed
         run: |
-          if git diff --quiet -- solar.json; then echo 'No change'; else git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'; git add solar.json; git commit -m 'Update Zappi car status'; git push; fi
+          cp solar.json /tmp/zappi-solar.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            if git diff --quiet -- solar.json; then echo 'No change'; exit 0; fi
+            git add solar.json
+            git commit -m 'Update Zappi car status'
+            if git push origin HEAD:main; then exit 0; fi
+            echo "Push rejected (attempt $attempt); re-applying car status onto latest main"
+            git fetch origin main
+            git reset --hard origin/main
+            python3 -c "import json; car=json.load(open('/tmp/zappi-solar.json')); solar=json.load(open('solar.json')); solar.update({k:car[k] for k in ('car_status','car_kwh','car_reading') if k in car}); json.dump(solar,open('solar.json','w')); print(solar)"
+            sleep 5
+          done
+          exit 1
